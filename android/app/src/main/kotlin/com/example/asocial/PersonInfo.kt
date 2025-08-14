@@ -7,8 +7,6 @@ data class PersonInfo(
     val firstMeetTime: String?,
     val firstMeetPlace: String?,
     val events: String?,
-    val hasFaceVector: Boolean = false,
-    val hasVoiceVector: Boolean = false
 ) {
     // Map -> PersonInfo
     companion object {
@@ -20,8 +18,6 @@ data class PersonInfo(
                 firstMeetTime = map["firstMeetTime"] as? String,
                 firstMeetPlace = map["firstMeetPlace"] as? String,
                 events = map["events"] as? String,
-                hasFaceVector = map["hasFaceVector"] as? Boolean ?: false,
-                hasVoiceVector = map["hasVoiceVector"] as? Boolean ?: false
             )
         }
     }
@@ -35,8 +31,6 @@ data class PersonInfo(
             "firstMeetTime" to firstMeetTime,
             "firstMeetPlace" to firstMeetPlace,
             "events" to events,
-            "hasFaceVector" to hasFaceVector,
-            "hasVoiceVector" to hasVoiceVector
         )
     }
 }

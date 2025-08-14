@@ -2,6 +2,10 @@ import 'dart:async';
 import 'package:tflite_flutter/tflite_flutter.dart' as tfl;
 
 class VoiceRecognizer {
+  VoiceRecognizer._internal();
+  static final VoiceRecognizer _instance = VoiceRecognizer._internal();
+  factory VoiceRecognizer() => _instance;
+
   late tfl.Interpreter _interpreter;
 
   Future<void> init() async {

@@ -1,6 +1,6 @@
+import 'package:asocial/views/pages/loading.dart';
 import 'package:flutter/material.dart';
 import 'package:asocial/data/notifiers.dart';
-import 'package:asocial/views/widget_tree.dart';
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
@@ -19,7 +19,7 @@ class MyApp extends StatelessWidget {
             ),
             useMaterial3: true,
           ),
-          home: WdigetTree()
+          home: LoadingPage()
         );      
       },
     );

@@ -8,8 +8,7 @@ import android.database.sqlite.SQLiteOpenHelper
 
 class PersonInfoDatabase(
     context: Context,
-    private val filePath: String,
-) : SQLiteOpenHelper(context, filePath, null, 1) {
+) : SQLiteOpenHelper(context, "person_info.sqlite", null, 1) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("""
@@ -19,9 +18,7 @@ class PersonInfoDatabase(
                 company TEXT,
                 first_meet_time TEXT,
                 first_meet_place TEXT,
-                events TEXT,
-                has_face_vector INTEGER DEFAULT 0,
-                has_voice_vector INTEGER DEFAULT 0
+                events TEXT
             )
         """.trimIndent())
     }
@@ -42,8 +39,6 @@ class PersonInfoDatabase(
             put("first_meet_time", person.firstMeetTime)
             put("first_meet_place", person.firstMeetPlace)
             put("events", person.events)
-            put("has_face_vector", if (person.hasFaceVector) 1 else 0)
-            put("has_voice_vector", if (person.hasVoiceVector) 1 else 0)
         }
         db.insertWithOnConflict("person_info", null, values, SQLiteDatabase.CONFLICT_REPLACE)
     }
@@ -91,8 +86,6 @@ class PersonInfoDatabase(
             firstMeetTime = cursor.getString(cursor.getColumnIndexOrThrow("first_meet_time")),
             firstMeetPlace = cursor.getString(cursor.getColumnIndexOrThrow("first_meet_place")),
             events = cursor.getString(cursor.getColumnIndexOrThrow("events")),
-            hasFaceVector = cursor.getInt(cursor.getColumnIndexOrThrow("has_face_vector")) != 0,
-            hasVoiceVector = cursor.getInt(cursor.getColumnIndexOrThrow("has_voice_vector")) != 0
         )
     }
 }

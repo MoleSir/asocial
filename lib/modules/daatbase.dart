@@ -7,8 +7,6 @@ class PersonInfo {
   final String? firstMeetTime;
   final String? firstMeetPlace;
   final String? events;
-  final bool hasFaceVector;
-  final bool hasVoiceVector;
 
   PersonInfo({
     required this.id,
@@ -17,8 +15,6 @@ class PersonInfo {
     this.firstMeetTime,
     this.firstMeetPlace,
     this.events,
-    this.hasFaceVector = false,
-    this.hasVoiceVector = false,
   });
 
   factory PersonInfo.fromMap(Map<String, dynamic> map) {
@@ -29,8 +25,6 @@ class PersonInfo {
       firstMeetTime: map['firstMeetTime'],
       firstMeetPlace: map['firstMeetPlace'],
       events: map['events'],
-      hasFaceVector: map['hasFaceVector'] ?? false,
-      hasVoiceVector: map['hasVoiceVector'] ?? false,
     );
   }
 
@@ -42,8 +36,6 @@ class PersonInfo {
       'firstMeetTime': firstMeetTime,
       'firstMeetPlace': firstMeetPlace,
       'events': events,
-      'hasFaceVector': hasFaceVector,
-      'hasVoiceVector': hasVoiceVector,
     };
   }
 }
@@ -75,6 +67,17 @@ class SocialDatabase {
     }
   }
 
+  Future<List<double>?> getVoice(int id) async {
+    try {
+      final result = await _channel.invokeMethod('getVoice', {
+        'id': id,
+      });
+      return result;
+    } on PlatformException catch (e) {
+      throw Exception("getVoice failed: ${e.message}");
+    }
+  }
+
   /// 查询人脸数据库
   Future<int?> queryFace(List<double> faceVector,
       {double threshold = 0.8}) async {
@@ -84,6 +87,17 @@ class SocialDatabase {
       return result;
     } on PlatformException catch (e) {
       throw Exception("queryFace failed: ${e.message}");
+    }
+  }
+
+  Future<List<double>?> getFace(int id) async {
+    try {
+      final result = await _channel.invokeMethod('getFace', {
+        'id': id,
+      });
+      return result;
+    } on PlatformException catch (e) {
+      throw Exception("getFace failed: ${e.message}");
     }
   }
 

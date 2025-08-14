@@ -5,13 +5,12 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import kotlin.math.sqrt
+import kotlin.math.pow
 
-
-class VectorDatabase(
+class FaceVectorDatabase(
     context: Context,
-    private val filePath: String,
     private val tableName: String
-) : SQLiteOpenHelper(context, filePath, null, 1) {
+) : SQLiteOpenHelper(context, "face_vectors.sqlite", null, 1) {
 
     override fun onCreate(db: SQLiteDatabase) {
         // 只创建自己负责的向量表
@@ -49,21 +48,33 @@ class VectorDatabase(
     fun query(inputVector: DoubleArray, threshold: Double): Int? {
         val cursor = db.rawQuery("SELECT id, vector FROM $tableName", null)
         var bestId: Int? = null
-        var bestScore = Double.NEGATIVE_INFINITY
+        var bestScore = Double.POSITIVE_INFINITY
 
         cursor.use {
             while (it.moveToNext()) {
                 val id = it.getInt(0)
                 val vec = bytesToDoubleArray(it.getBlob(1))
-                val score = cosineSimilarity(inputVector, vec)
-                if (score > bestScore) {
+                val score = euclideanDistance(inputVector, vec)
+                if (score < bestScore) {
                     bestScore = score
                     bestId = id
                 }
             }
         }
 
-        return if (bestScore >= threshold) bestId else null
+        return if (bestScore <= 1.0) bestId else null
+    }
+
+    /** 根据 id 查询向量，如果不存在返回 null */
+    fun getVector(id: Int): DoubleArray? {
+        val cursor = db.rawQuery("SELECT vector FROM $tableName WHERE id = ?", arrayOf(id.toString()))
+        cursor.use {
+            if (it.moveToFirst()) {
+                val bytes = it.getBlob(0)
+                return bytesToDoubleArray(bytes)
+            }
+        }
+        return null
     }
 
     /** 工具函数：DoubleArray <-> ByteArray */
@@ -80,17 +91,11 @@ class VectorDatabase(
         return DoubleArray(bytes.size / 8) { buffer.getDouble() }
     }
 
-    /** 余弦相似度 */
-    private fun cosineSimilarity(a: DoubleArray, b: DoubleArray): Double {
-        require(a.size == b.size) { "向量维度不匹配 ${a.size} != ${b.size}" }
-        var dot = 0.0
-        var normA = 0.0
-        var normB = 0.0
-        for (i in a.indices) {
-            dot += a[i] * b[i]
-            normA += a[i] * a[i]
-            normB += b[i] * b[i]
+    private fun euclideanDistance(e1: DoubleArray, e2: DoubleArray): Double {
+        var sum = 0.0
+        for (i in e1.indices) {
+            sum += (e1[i] - e2[i]).pow(2)
         }
-        return if (normA > 0 && normB > 0) dot / (sqrt(normA) * sqrt(normB)) else 0.0
+        return sqrt(sum)
     }
 }

@@ -10,8 +10,8 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity: FlutterActivity() {
 
-    private lateinit var faceDb: VectorDatabase
-    private lateinit var voiceDb: VectorDatabase
+    private lateinit var faceDb: FaceVectorDatabase
+    private lateinit var voiceDb: VoiceVectorDatabase
     private lateinit var personDb: PersonInfoDatabase
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -31,11 +31,21 @@ class MainActivity: FlutterActivity() {
                             val id = voiceDb.query(vector, threshold)
                             result.success(id)
                         }
+                        "getVoice" -> {
+                            val id = call.argument<Int>("id")!!
+                            val vector = voiceDb.getVector(id)
+                            result.success(vector)
+                        }
                         "queryFace" -> {
                             val vector = (call.argument<List<Double>>("vector")!!).toDoubleArray()
                             val threshold = call.argument<Double>("threshold") ?: 0.8
                             val id = faceDb.query(vector, threshold)
                             result.success(id)
+                        }
+                        "getFace" -> {
+                            val id = call.argument<Int>("id")!!
+                            val vector = faceDb.getVector(id)
+                            result.success(vector)
                         }
                         "insertVoice" -> {
                             val id = call.argument<Int>("id")!!
@@ -86,9 +96,9 @@ class MainActivity: FlutterActivity() {
 
     private fun initDatabase() {
         // 初始化数据库对象
-        faceDb = VectorDatabase(this, "face_vectors.sqlite", "face_vectors")
-        voiceDb = VectorDatabase(this, "voice_vectors.sqlite", "voice_vectors")
-        personDb = PersonInfoDatabase(this, "person_info.sqlite")
+        faceDb = FaceVectorDatabase(this, "face_vectors")
+        voiceDb = VoiceVectorDatabase(this, "voice_vectors")
+        personDb = PersonInfoDatabase(this)
 
         // 强制触发表创建
         faceDb.writableDatabase

@@ -1,4 +1,5 @@
 
+import 'package:asocial/data/notifiers.dart';
 import 'package:asocial/modules/daatbase.dart';
 import 'package:asocial/modules/face.dart';
 import 'package:asocial/views/widgets/camera_view.dart';
@@ -16,7 +17,6 @@ class CameraPage extends StatefulWidget {
 
 class _CameraPageState extends State<CameraPage> {
   late FaceRecognizer _faceRecognizer;
-  final SocialDatabase _db = SocialDatabase();
 
   @override
   void initState() {
@@ -27,7 +27,6 @@ class _CameraPageState extends State<CameraPage> {
   Future<void> _initRecognizer() async {
     _faceRecognizer = FaceRecognizer();
     await _faceRecognizer.init();
-    await _db.init();
   }
 
   @override
@@ -42,10 +41,12 @@ class _CameraPageState extends State<CameraPage> {
     // 查询所有人脸的数据库记录
     final List<_FaceItem> faceItems = [];
     for (var face in faces) {
-      final id = await _db.queryFace(face.embedding);
+      final id = await peoplesNotifier.queryFace(face.embedding);
       PersonInfo? info;
       if (id != null) {
-        info = await _db.queryPerson(id);
+        // 如果程序正确，只要 id 存在，一定有个人信息
+        info = peoplesNotifier.getPersonInto(id);
+        assert(info != null);
       }
       faceItems.add(_FaceItem(face: face, person: info));
     }
@@ -93,10 +94,9 @@ class _CameraPageState extends State<CameraPage> {
                           : ElevatedButton(
                               onPressed: () async {
                                 await _showAddPersonDialog(item.face);
-                                final id = await _db
-                                    .queryFace(item.face.embedding); // 再查一次
+                                final id = await peoplesNotifier.queryFace(item.face.embedding); // 再查一次
                                 if (id != null) {
-                                  item.person = await _db.queryPerson(id);
+                                  item.person = peoplesNotifier.getPersonInto(id);
                                   setStateDialog(() {}); // 刷新当前弹窗UI
                                 }
                               },
@@ -169,18 +169,16 @@ class _CameraPageState extends State<CameraPage> {
           ),
           ElevatedButton(
             onPressed: () async {
-              final newId = await _db.getNewId();
-              await _db.insertPerson(PersonInfo(
+              final newId = await peoplesNotifier.getNewId();
+              final info = PersonInfo(
                 id: newId,
                 name: name,
                 company: company,
                 firstMeetTime: firstMeetTime,
                 firstMeetPlace: firstMeetPlace,
                 events: events,
-                hasFaceVector: true,
-                hasVoiceVector: false,
-              ));
-              await _db.insertFace(newId, face.embedding);
+              );
+              await peoplesNotifier.insertPerson(info, faceVector: face.embedding);
               if (context.mounted) Navigator.pop(context);
             },
             child: const Text('保存'),

@@ -5,6 +5,10 @@ import 'package:tflite_flutter/tflite_flutter.dart' as tfl;
 import 'package:image/image.dart' as img;
 
 class FaceRecognizer {
+  FaceRecognizer._internal();
+  static final FaceRecognizer _instance = FaceRecognizer._internal();
+  factory FaceRecognizer() => _instance;
+
   late gfd.FaceDetector _faceDetector;
   late tfl.Interpreter _interpreter;
 
