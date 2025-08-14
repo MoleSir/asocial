@@ -42,6 +42,7 @@ class FaceRecognizer {
       List<double> embedding = _extractEmbedding(croppedImage);
       results.add(FaceEmbedding(
         boundingBox: face.boundingBox,
+        face: croppedImage,
         embedding: embedding,
       ));
     }
@@ -65,10 +66,12 @@ class FaceRecognizer {
 
 class FaceEmbedding {
   final Rect boundingBox;
+  final img.Image face;
   final List<double> embedding;
 
   FaceEmbedding({
     required this.boundingBox,
+    required this.face,
     required this.embedding,
   });
 }
