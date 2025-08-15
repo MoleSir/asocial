@@ -3,10 +3,10 @@ import 'package:asocial/data/notifiers.dart';
 import 'package:asocial/modules/daatbase.dart';
 import 'package:asocial/modules/face.dart';
 import 'package:asocial/views/widgets/camera_view.dart';
+import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img;
-import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart' as gfd;
 
 class CameraPage extends StatefulWidget {
   const CameraPage({super.key});
@@ -34,19 +34,16 @@ class _CameraPageState extends State<CameraPage> {
     return CameraView(customPaint: null, onImage: processImage);
   }
 
-  void processImage(img.Image image, gfd.InputImage inputImage) async {
+  void processImage(XFile picture) async {
     final List<FaceEmbedding> faces =
-        await _faceRecognizer.processImage(image, inputImage);
+        await _faceRecognizer.processImage(picture);
 
-    // 查询所有人脸的数据库记录
     final List<_FaceItem> faceItems = [];
     for (var face in faces) {
       final id = await peoplesNotifier.queryFace(face.embedding);
       PersonInfo? info;
       if (id != null) {
-        // 如果程序正确，只要 id 存在，一定有个人信息
-        info = peoplesNotifier.getPersonInfo(id);
-        assert(info != null);
+        info = peoplesNotifier.getPerson(id)!.info;
       }
       faceItems.add(_FaceItem(face: face, person: info));
     }
@@ -93,11 +90,11 @@ class _CameraPageState extends State<CameraPage> {
                           ? const Icon(Icons.check, color: Colors.green)
                           : ElevatedButton(
                               onPressed: () async {
-                                await _showAddPersonDialog(item.face);
-                                final id = await peoplesNotifier.queryFace(item.face.embedding); // 再查一次
-                                if (id != null) {
-                                  item.person = peoplesNotifier.getPersonInfo(id);
-                                  setStateDialog(() {}); // 刷新当前弹窗UI
+                                final newId = await peoplesNotifier.getNewId();
+                                item.person = await _showAddPersonDialog(newId, item.face);
+                                if (item.person != null) {
+                                  await peoplesNotifier.insertPerson(item.person!, faceVector: item.face.embedding);
+                                  setStateDialog(() {});
                                 }
                               },
                               child: const Text('添加'),
@@ -119,14 +116,18 @@ class _CameraPageState extends State<CameraPage> {
     );
   }
 
-  Future<void> _showAddPersonDialog(FaceEmbedding face) async {
+  Future<PersonInfo?> _showAddPersonDialog(int newId, FaceEmbedding face) {
     String? name;
     String? company;
-    String? firstMeetTime;
     String? firstMeetPlace;
     String? events;
-
-    await showDialog(
+    final now = DateTime.now();
+    final firstMeetTime = 
+      "${now.year.toString().padLeft(4, '0')}/"
+      "${now.month.toString().padLeft(2, '0')}/"
+      "${now.day.toString().padLeft(2, '0')}";
+    
+    return showDialog(
       context: context,
       builder: (_) => AlertDialog(
         title: const Text('新增人物'),
@@ -148,10 +149,6 @@ class _CameraPageState extends State<CameraPage> {
                 onChanged: (v) => company = v,
               ),
               TextField(
-                decoration: const InputDecoration(labelText: '首次见面时间'),
-                onChanged: (v) => firstMeetTime = v,
-              ),
-              TextField(
                 decoration: const InputDecoration(labelText: '首次见面地点'),
                 onChanged: (v) => firstMeetPlace = v,
               ),
@@ -164,12 +161,11 @@ class _CameraPageState extends State<CameraPage> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop<PersonInfo?>(context, null),
             child: const Text('取消'),
           ),
           ElevatedButton(
-            onPressed: () async {
-              final newId = await peoplesNotifier.getNewId();
+            onPressed: () {
               final info = PersonInfo(
                 id: newId,
                 name: name,
@@ -178,8 +174,7 @@ class _CameraPageState extends State<CameraPage> {
                 firstMeetPlace: firstMeetPlace,
                 events: events,
               );
-              await peoplesNotifier.insertPerson(info, faceVector: face.embedding);
-              if (mounted) Navigator.pop(context);
+              Navigator.pop<PersonInfo?>(context, info);
             },
             child: const Text('保存'),
           ),

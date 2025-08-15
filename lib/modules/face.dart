@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart' as gfd;
 import 'package:tflite_flutter/tflite_flutter.dart' as tfl;
 import 'package:image/image.dart' as img;
+import 'package:camera/camera.dart';
 
 class FaceRecognizer {
   FaceRecognizer._internal();
@@ -24,7 +25,11 @@ class FaceRecognizer {
     _interpreter = await tfl.Interpreter.fromAsset('assets/models/mobilefacenet.tflite');
   } 
 
-  Future<List<FaceEmbedding>> processImage(img.Image image, gfd.InputImage inputImage) async {
+  Future<List<FaceEmbedding>> processImage(XFile picture) async {
+    final bytes = await picture.readAsBytes();
+    final img.Image image = img.decodeImage(bytes)!;
+    final inputImage = gfd.InputImage.fromFilePath(picture.path);
+
     final List<gfd.Face> faces = await _faceDetector.processImage(inputImage);
     final results = <FaceEmbedding>[];
 

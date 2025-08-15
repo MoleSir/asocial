@@ -56,11 +56,10 @@ class SocialDatabase {
   }
 
   /// 查询声纹数据库
-  Future<int?> queryVoice(List<double> voiceVector,
-      {double threshold = 0.8}) async {
+  Future<int?> queryVoice(List<double> voiceVector) async {
     try {
       final result = await _channel.invokeMethod<int>(
-          'queryVoice', {'vector': voiceVector, 'threshold': threshold});
+          'queryVoice', {'vector': voiceVector});
       return result;
     } on PlatformException catch (e) {
       throw Exception("queryVoice failed: ${e.message}");
@@ -90,11 +89,10 @@ class SocialDatabase {
   }
 
   /// 查询人脸数据库
-  Future<int?> queryFace(List<double> faceVector,
-      {double threshold = 0.8}) async {
+  Future<int?> queryFace(List<double> faceVector) async {
     try {
       final result = await _channel.invokeMethod<int>(
-          'queryFace', {'vector': faceVector, 'threshold': threshold});
+          'queryFace', {'vector': faceVector});
       return result;
     } on PlatformException catch (e) {
       throw Exception("queryFace failed: ${e.message}");

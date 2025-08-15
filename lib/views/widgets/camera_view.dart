@@ -2,8 +2,7 @@ import 'dart:io';
 
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
-import 'package:google_mlkit_commons/google_mlkit_commons.dart';
-import 'package:image/image.dart' as imglib;
+import 'package:image_picker/image_picker.dart';
 
 class CameraView extends StatefulWidget {
   const CameraView({
@@ -11,18 +10,16 @@ class CameraView extends StatefulWidget {
     required this.customPaint,
     required this.onImage,
     this.onCameraFeedReady,
-    this.onDetectorViewModeChanged,
     this.onCameraLensDirectionChanged,
     this.initialCameraLensDirection = CameraLensDirection.back,
   });
 
   final CustomPaint? customPaint;
-  final Function(imglib.Image image, InputImage inputImage) onImage;
+  final Function(XFile picture) onImage;
   final VoidCallback? onCameraFeedReady;
-  final VoidCallback? onDetectorViewModeChanged;
   final Function(CameraLensDirection direction)? onCameraLensDirectionChanged;
   final CameraLensDirection initialCameraLensDirection;
-
+  
   @override
   State<CameraView> createState() => _CameraViewState();
 }
@@ -38,6 +35,7 @@ class _CameraViewState extends State<CameraView> {
   double _maxAvailableExposureOffset = 0.0;
   double _currentExposureOffset = 0.0;
   bool _changingCameraLens = false;
+  final ImagePicker _picker = ImagePicker();
 
   @override
   void initState() {
@@ -139,7 +137,13 @@ class _CameraViewState extends State<CameraView> {
           width: 50.0,
           child: FloatingActionButton(
             heroTag: Object(),
-            onPressed: widget.onDetectorViewModeChanged,
+            onPressed: () async {
+              final XFile? pickedFile =
+                  await _picker.pickImage(source: ImageSource.gallery);
+              if (pickedFile != null) {
+                widget.onImage(pickedFile); 
+              }
+            },
             backgroundColor: Colors.black54,
             child: Icon(
               Icons.photo_library_outlined,
@@ -305,12 +309,7 @@ class _CameraViewState extends State<CameraView> {
 
     try {
       final picture = await _controller!.takePicture();
-
-      final bytes = await picture.readAsBytes();
-      final imglib.Image? image = imglib.decodeImage(bytes);
-      final inputImage = InputImage.fromFilePath(picture.path);
-
-      widget.onImage(image!, inputImage); // 调用回调
+      widget.onImage(picture); 
 
     } catch (e) {
       debugPrint('拍照出错: $e');

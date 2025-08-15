@@ -45,7 +45,7 @@ class FaceVectorDatabase(
     }
 
     /** 查询最接近的 ID */
-    fun query(inputVector: DoubleArray, threshold: Double): Int? {
+    fun query(inputVector: DoubleArray): Int? {
         val cursor = db.rawQuery("SELECT id, vector FROM $tableName", null)
         var bestId: Int? = null
         var bestScore = Double.POSITIVE_INFINITY

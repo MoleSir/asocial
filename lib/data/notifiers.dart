@@ -34,12 +34,12 @@ class PeoplesNotifier extends ValueNotifier<List<Person>> {
     value = persons;
   }
 
-  Future<int?> queryVoice(List<double> voiceVector, {double threshold = 0.8}) async {
-    return await _db.queryVoice(voiceVector, threshold: threshold);
+  Future<int?> queryVoice(List<double> voiceVector) async {
+    return await _db.queryVoice(voiceVector);
   }
 
-  Future<int?> queryFace(List<double> faceVector, {double threshold = 1.0}) async {
-    return await _db.queryFace(faceVector, threshold: threshold);
+  Future<int?> queryFace(List<double> faceVector) async {
+    return await _db.queryFace(faceVector);
   }
   
   Future<int> getNewId() async {
@@ -47,39 +47,46 @@ class PeoplesNotifier extends ValueNotifier<List<Person>> {
   }
 
   Future<void> insertPerson(PersonInfo info, {List<double>? faceVector, List<double>? voiceVector}) async {
+    // Update database
     await _db.insertPerson(info);
+    assert(!(faceVector == null && voiceVector == null));
     if (faceVector != null) {
       await _db.insertFace(info.id, faceVector);
+    } else {
+      await _db.deleteFace(info.id);
     }
     if (voiceVector != null) {
       await _db.insertVoice(info.id, voiceVector);
+    } else {
+      await _db.deleteVoice(info.id);
     }
-    value = [...value, Person(info: info, faceVector: faceVector, voiceVector: voiceVector)];
-  }
+    
+    // Update value
+    for (Person p in value) {
+      // 已经存在，修改数据
+      if (p.info.id == info.id) {
+        p.info = info;
+        p.faceVector = faceVector;
+        p.voiceVector = voiceVector;
+        notifyListeners();
+        return;
+      }
+    }
 
-  Future<void> updatePerson(PersonInfo info) async {
-    await _db.insertPerson(info);
-    value = value.map((p) => p.info.id == info.id ? Person(info: info, faceVector: p.faceVector, voiceVector: p.voiceVector) : p).toList();
+    // 不存在，插入新的 id
+    value.add(Person(info: info, faceVector: faceVector, voiceVector: voiceVector));
+    notifyListeners();
   }
 
   Future<void> deletePerson(int id) async {
     await _db.deletePerson(id);
     await _db.deleteFace(id);
     await _db.deleteVoice(id);
-    value = value.where((p) => p.info.id != id).toList();
+    value.removeWhere((p) => p.info.id == id);
+    notifyListeners();
   }
 
-  Future<void> updateFace(int id, List<double> faceVector) async {
-    await _db.insertFace(id, faceVector);
-    value = value.map((p) => p.info.id == id ? Person(info: p.info, faceVector: faceVector, voiceVector: p.voiceVector) : p).toList();
-  }
-
-  Future<void> updateVoice(int id, List<double> voiceVector) async {
-    await _db.insertVoice(id, voiceVector);
-    value = value.map((p) => p.info.id == id ? Person(info: p.info, faceVector: p.faceVector, voiceVector: voiceVector) : p).toList();
-  }
-
-  PersonInfo? getPersonInfo(int id) {
-    return value.firstWhere((p) => p.info.id == id, orElse: () => Person(info: PersonInfo(id: id), faceVector: null, voiceVector: null)).info;
+  Person? getPerson(int id) {
+    return value.firstWhere((p) => p.info.id == id, orElse: () => Person(info: PersonInfo(id: id), faceVector: null, voiceVector: null));
   }
 }

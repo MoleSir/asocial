@@ -45,7 +45,7 @@ class VoiceVectorDatabase(
     }
 
     /** 查询最接近的 ID */
-    fun query(inputVector: DoubleArray, threshold: Double): Int? {
+    fun query(inputVector: DoubleArray): Int? {
         val cursor = db.rawQuery("SELECT id, vector FROM $tableName", null)
         var bestId: Int? = null
         var bestScore = Double.NEGATIVE_INFINITY
@@ -62,7 +62,7 @@ class VoiceVectorDatabase(
             }
         }
 
-        return if (bestScore >= threshold) bestId else null
+        return if (bestScore >= 0.7) bestId else null
     }
 
     /** 根据 id 查询向量，如果不存在返回 null */

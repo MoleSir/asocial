@@ -1,4 +1,4 @@
-import 'package:asocial/views/pages/loading.dart';
+import 'package:asocial/views/pages/welcome.dart';
 import 'package:flutter/material.dart';
 import 'package:asocial/data/notifiers.dart';
 
@@ -19,7 +19,7 @@ class MyApp extends StatelessWidget {
             ),
             useMaterial3: true,
           ),
-          home: LoadingPage()
+          home: WelcomePage()
         );      
       },
     );

@@ -27,8 +27,7 @@ class MainActivity: FlutterActivity() {
                         }
                         "queryVoice" -> {
                             val vector = (call.argument<List<Double>>("vector")!!).toDoubleArray()
-                            val threshold = call.argument<Double>("threshold") ?: 0.8
-                            val id = voiceDb.query(vector, threshold)
+                            val id = voiceDb.query(vector)
                             result.success(id)
                         }
                         "getVoice" -> {
@@ -43,8 +42,7 @@ class MainActivity: FlutterActivity() {
                         }
                         "queryFace" -> {
                             val vector = (call.argument<List<Double>>("vector")!!).toDoubleArray()
-                            val threshold = call.argument<Double>("threshold") ?: 0.8
-                            val id = faceDb.query(vector, threshold)
+                            val id = faceDb.query(vector)
                             result.success(id)
                         }
                         "getFace" -> {

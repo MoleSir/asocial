@@ -3,7 +3,9 @@ import 'package:asocial/data/notifiers.dart';
 import 'package:asocial/modules/daatbase.dart';
 import 'package:asocial/modules/face.dart';
 import 'package:asocial/modules/voice.dart';
+import 'package:asocial/views/widgets/recorder.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -13,6 +15,7 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
+  final ImagePicker _picker = ImagePicker();
   final FaceRecognizer _faceRecognizer = FaceRecognizer();
   final VoiceRecognizer _voiceRecognizer = VoiceRecognizer();
 
@@ -108,23 +111,205 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _editPerson(Person person) async {
     final info = await _showPersonInfoDialog(person.info);
     if (info != null) {
-      await peoplesNotifier.updatePerson(info);
+      await peoplesNotifier.insertPerson(info, voiceVector: person.voiceVector, faceVector: person.faceVector);
       if (mounted) Navigator.pop(context);
     }
   }
 
   Future<void> _addOrUpdateFace(Person person) async {
-    // TODO: 打开摄像头或选图 → 调用人脸模型 → peoplesNotifier.updateFace
+    ImageSource? source;
+    await showModalBottomSheet(
+      context: context,
+      builder: (BuildContext context) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: Icon(Icons.camera_alt),
+                title: Text('拍照'),
+                onTap: () { 
+                  source = ImageSource.camera; 
+                  Navigator.pop(context);
+                }
+              ),
+              ListTile(
+                leading: Icon(Icons.photo_library),
+                title: Text('从相册选择'),
+                onTap: () { 
+                  source = ImageSource.gallery; 
+                  Navigator.pop(context);
+                }
+              ),
+            ],
+          ),
+        );
+      },
+    );  
+
+    if (source == null) {
+      return;
+    }
+
+    final XFile? picture = await _picker.pickImage(source: source!);
+
+    if (picture == null) {
+      return;
+    }
+
+    final faces = await _faceRecognizer.processImage(picture);
+    if (faces.isEmpty) {
+      if (!mounted) return;
+      await showDialog(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text("提示"),
+          content: Text("未检测到人脸，请确保照片中有人脸。"),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text("确定"),
+            ),
+          ],
+        ),
+      );
+    } else if (faces.length > 1) {
+      if (!mounted) return;
+      await showDialog(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text("提示"),
+          content: Text("检测到多个人脸，请确保照片中只有一张人脸。"),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text("确定"),
+            ),
+          ],
+        ),
+      );
+    } else {
+      assert(person.voiceVector != null);
+
+      if (!mounted) return;
+      await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text("确认保存"),
+          content: Text("已获取到人脸特征向量，是否确定保存？"),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text("取消"),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                await peoplesNotifier.insertPerson(
+                  person.info,
+                  faceVector: faces[0].embedding,
+                  voiceVector: person.voiceVector,
+                );
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text("人脸特征已更新")),
+                  );
+                  Navigator.pop(context);
+                }
+              },
+              child: Text("确定"),
+            ),
+          ],
+        ),
+      );
+    }
   }
 
   Future<void> _addOrUpdateVoice(Person person) async {
-    // TODO: 开始录音 → 调用声纹模型 → peoplesNotifier.updateVoice
+    final recorderService = AudioRecorderService();
+    await recorderService.init();
+
+    bool isRecording = false;
+    List<double>? voiceVector;
+
+    recorderService.onRecordingComplete = (pcmData) {
+      voiceVector = _voiceRecognizer.processPCMs(pcmData);
+    };
+
+    if (!mounted) return;
+    await showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: const Text("录制声纹"),
+              content: Text(isRecording ? "录音中..." : "点击开始录音"),
+              actions: [
+                TextButton(
+                  onPressed: () async {
+                    if (!isRecording) {
+                      await recorderService.startRecording();
+                      setDialogState(() => isRecording = true);
+                    } else {
+                      await recorderService.stopRecording();
+                      setDialogState(() => isRecording = false);
+                      Navigator.pop(context);
+                    }
+                  },
+                  child: Text(isRecording ? "停止录音" : "开始录音"),
+                ),
+                if (!isRecording)
+                  TextButton(
+                    onPressed: () {
+                      Navigator.pop(context);
+                    },
+                    child: const Text("取消"),
+                  ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    await recorderService.dispose();
+
+    if (voiceVector != null) {
+      assert(person.faceVector != null);
+
+      if (!mounted) return;
+      final bool? confirm = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text("确认保存"),
+          content: Text("已获取到声纹特征向量，是否确定保存？"),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text("取消"),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text("确定"),
+            ),
+          ],
+        ),
+      );
+
+      if (confirm == true) {
+        await peoplesNotifier.insertPerson(person.info, voiceVector: voiceVector, faceVector: person.faceVector);
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("声纹已更新")),
+        );
+      }
+    }
   }
 
   Future<PersonInfo?> _showPersonInfoDialog(PersonInfo oldInfo) {
     final nameController = TextEditingController(text: oldInfo.name ?? '');
     final companyController = TextEditingController(text: oldInfo.company ?? '');
-    final timeController = TextEditingController(text: oldInfo.firstMeetTime ?? '');
     final placeController = TextEditingController(text: oldInfo.firstMeetPlace ?? '');
     final eventsController = TextEditingController(text: oldInfo.events ?? '');
 
@@ -137,7 +322,6 @@ class _ProfilePageState extends State<ProfilePage> {
             children: [
               TextField(controller: nameController, decoration: const InputDecoration(labelText: "姓名")),
               TextField(controller: companyController, decoration: const InputDecoration(labelText: "单位")),
-              TextField(controller: timeController, decoration: const InputDecoration(labelText: "首次见面时间")),
               TextField(controller: placeController, decoration: const InputDecoration(labelText: "首次见面地点")),
               TextField(controller: eventsController, decoration: const InputDecoration(labelText: "相关事件")),
             ],
@@ -147,13 +331,18 @@ class _ProfilePageState extends State<ProfilePage> {
           TextButton(onPressed: () => Navigator.pop(context, null), child: const Text("取消")),
           TextButton(
             onPressed: () {
+              final now = DateTime.now();
+              final firstMeetTime = 
+                    "${now.year.toString().padLeft(4, '0')}/"
+                    "${now.month.toString().padLeft(2, '0')}/"
+                    "${now.day.toString().padLeft(2, '0')}";
               Navigator.pop(
                 context,
                 PersonInfo(
                   id: oldInfo.id,
                   name: nameController.text,
                   company: companyController.text,
-                  firstMeetTime: timeController.text,
+                  firstMeetTime: firstMeetTime,
                   firstMeetPlace: placeController.text,
                   events: eventsController.text,
                 ),

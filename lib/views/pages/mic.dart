@@ -82,15 +82,16 @@ class _MicPageState extends State<MicPage> {
 
     var id = await peoplesNotifier.queryVoice(voiceVector);
     if (id != null) {
-      final person = peoplesNotifier.getPersonInfo(id);
+      final person = peoplesNotifier.getPerson(id);
       assert(person != null);
+      final info = person!.info;
       if (!mounted) return;
       await showDialog(
         context: context,
         builder: (_) => AlertDialog(
           title: const Text("已识别人物"),
           content: Text(
-              "姓名: ${person?.name ?? "未知"}\n单位: ${person?.company ?? ""}\n首次见面时间: ${person?.firstMeetTime ?? ""}"),
+              "姓名: ${info.name ?? "未知"}\n单位: ${info.company ?? ""}\n首次见面时间: ${info.firstMeetTime ?? ""}"),
           actions: [
             TextButton(onPressed: () => Navigator.pop(context), child: const Text("关闭")),
           ],
@@ -117,7 +118,7 @@ class _MicPageState extends State<MicPage> {
           await peoplesNotifier.insertPerson(info, voiceVector: voiceVector);
           if (!mounted) return;
           ScaffoldMessenger.of(context)
-              .showSnackBar(const SnackBar(content: Text("已创建新人物")));
+            .showSnackBar(const SnackBar(content: Text("已创建新人物")));
         }
       }
     }
@@ -127,7 +128,6 @@ class _MicPageState extends State<MicPage> {
   Future<PersonInfo?> _showInputPersonDialog(int id) async {
     final nameController = TextEditingController();
     final companyController = TextEditingController();
-    final timeController = TextEditingController();
     final placeController = TextEditingController();
     final eventsController = TextEditingController();
 
@@ -140,7 +140,6 @@ class _MicPageState extends State<MicPage> {
             children: [
               TextField(controller: nameController, decoration: const InputDecoration(labelText: "姓名")),
               TextField(controller: companyController, decoration: const InputDecoration(labelText: "单位")),
-              TextField(controller: timeController, decoration: const InputDecoration(labelText: "首次见面时间")),
               TextField(controller: placeController, decoration: const InputDecoration(labelText: "首次见面地点")),
               TextField(controller: eventsController, decoration: const InputDecoration(labelText: "相关事件")),
             ],
@@ -150,11 +149,16 @@ class _MicPageState extends State<MicPage> {
           TextButton(onPressed: () => Navigator.pop(context, null), child: const Text("取消")),
           TextButton(
             onPressed: () {
+              final now = DateTime.now();
+              final firstMeetTime = 
+                    "${now.year.toString().padLeft(4, '0')}/"
+                    "${now.month.toString().padLeft(2, '0')}/"
+                    "${now.day.toString().padLeft(2, '0')}";
               final info = PersonInfo(
                 id: id,
                 name: nameController.text,
                 company: companyController.text,
-                firstMeetTime: timeController.text,
+                firstMeetTime: firstMeetTime,
                 firstMeetPlace: placeController.text,
                 events: eventsController.text,
               );
@@ -191,7 +195,7 @@ class _MicPageState extends State<MicPage> {
             shape: BoxShape.circle,
             boxShadow: [
               BoxShadow(
-                color: isRecording ? Colors.redAccent.withOpacity(0.6) : Colors.deepPurple.withOpacity(0.6),
+                color: isRecording ? Colors.redAccent.withValues(alpha: 0.6) : Colors.deepPurple.withValues(alpha: 0.6),
                 blurRadius: 12,
                 spreadRadius: 3,
                 offset: const Offset(0, 6),
