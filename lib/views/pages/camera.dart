@@ -45,7 +45,7 @@ class _CameraPageState extends State<CameraPage> {
       PersonInfo? info;
       if (id != null) {
         // 如果程序正确，只要 id 存在，一定有个人信息
-        info = peoplesNotifier.getPersonInto(id);
+        info = peoplesNotifier.getPersonInfo(id);
         assert(info != null);
       }
       faceItems.add(_FaceItem(face: face, person: info));
@@ -96,7 +96,7 @@ class _CameraPageState extends State<CameraPage> {
                                 await _showAddPersonDialog(item.face);
                                 final id = await peoplesNotifier.queryFace(item.face.embedding); // 再查一次
                                 if (id != null) {
-                                  item.person = peoplesNotifier.getPersonInto(id);
+                                  item.person = peoplesNotifier.getPersonInfo(id);
                                   setStateDialog(() {}); // 刷新当前弹窗UI
                                 }
                               },

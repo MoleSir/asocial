@@ -30,7 +30,7 @@ class WdigetTreeState extends State<WdigetTree> {
   Widget build(BuildContext context) {
     return Scaffold(
         appBar: AppBar(
-          title: Text("Stateful Example"),
+          title: Text("Auto Social"),
           backgroundColor: Colors.teal,
           centerTitle: true,
           actions: [

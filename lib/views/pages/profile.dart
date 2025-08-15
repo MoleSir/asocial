@@ -1,5 +1,8 @@
 
 import 'package:asocial/data/notifiers.dart';
+import 'package:asocial/modules/daatbase.dart';
+import 'package:asocial/modules/face.dart';
+import 'package:asocial/modules/voice.dart';
 import 'package:flutter/material.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -10,34 +13,53 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
+  final FaceRecognizer _faceRecognizer = FaceRecognizer();
+  final VoiceRecognizer _voiceRecognizer = VoiceRecognizer();
+
   @override
   Widget build(BuildContext context) {
-    if (peoplesNotifier.value.isEmpty) {
-      return const Center(child: Text("还没有保存任何人物信息"));
-    }
+    return ValueListenableBuilder(
+      valueListenable: peoplesNotifier,
+      builder: (_, List<Person> people, __) {
+        if (people.isEmpty) {
+          return const Center(child: Text("还没有保存任何人物信息"));
+        }
 
-    return ListView.builder(
-      itemCount: peoplesNotifier.value.length,
-      itemBuilder: (context, index) {
-        final p = peoplesNotifier.value[index];
-        return Card(
-          child: ListTile(
-            leading: Icon(
-              Icons.person,
-              size: 40,
-              color: Colors.grey,
-            ),
-            title: Text(p.info.name ?? "未知姓名"),
-            subtitle: Text(p.info.company ?? "未知单位"),
-            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-            onTap: () => _showPersonDetail(context, p),
-          ),
+        return ListView.builder(
+          itemCount: people.length,
+          itemBuilder: (context, index) {
+            final p = people[index];
+            return Card(
+              child: ListTile(
+                leading: const Icon(Icons.person, size: 40, color: Colors.grey),
+                title: Text(p.info.name ?? "未知姓名"),
+                subtitle: Text(p.info.company ?? "未知单位"),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (p.faceVector == null)
+                      IconButton(
+                        icon: const Icon(Icons.camera_alt),
+                        onPressed: () => _addOrUpdateFace(p),
+                      ),
+                    if (p.voiceVector == null)
+                      IconButton(
+                        icon: const Icon(Icons.mic),
+                        onPressed: () => _addOrUpdateVoice(p),
+                      ),
+                    const Icon(Icons.arrow_forward_ios, size: 16),
+                  ],
+                ),
+                onTap: () => _showPersonDetail(p),
+              ),
+            );
+          },
         );
       },
     );
   }
 
-  void _showPersonDetail(BuildContext context, Person person) {
+  void _showPersonDetail(Person person) {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
@@ -50,18 +72,94 @@ class _ProfilePageState extends State<ProfilePage> {
             Text('首次见面时间: ${person.info.firstMeetTime ?? "未知"}'),
             Text('首次见面地点: ${person.info.firstMeetPlace ?? "未知"}'),
             Text('事件: ${person.info.events ?? "无"}'),
-            const SizedBox(height: 8),
           ],
         ),
         actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('关闭')),
           TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('关闭'),
+            onPressed: () => _editPerson(person),
+            child: const Text('编辑'),
           ),
           TextButton(
-            onPressed: () {},
+            onPressed: () async {
+              final confirm = await showDialog<bool>(
+                context: context,
+                builder: (_) => AlertDialog(
+                  title: const Text('确认删除？'),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('取消')),
+                    TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('删除')),
+                  ],
+                ),
+              );
+              if (confirm == true) {
+                await peoplesNotifier.deletePerson(person.info.id);
+                if (mounted) Navigator.pop(context);
+              }
+            },
             style: TextButton.styleFrom(foregroundColor: Colors.red),
             child: const Text('删除'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _editPerson(Person person) async {
+    final info = await _showPersonInfoDialog(person.info);
+    if (info != null) {
+      await peoplesNotifier.updatePerson(info);
+      if (mounted) Navigator.pop(context);
+    }
+  }
+
+  Future<void> _addOrUpdateFace(Person person) async {
+    // TODO: 打开摄像头或选图 → 调用人脸模型 → peoplesNotifier.updateFace
+  }
+
+  Future<void> _addOrUpdateVoice(Person person) async {
+    // TODO: 开始录音 → 调用声纹模型 → peoplesNotifier.updateVoice
+  }
+
+  Future<PersonInfo?> _showPersonInfoDialog(PersonInfo oldInfo) {
+    final nameController = TextEditingController(text: oldInfo.name ?? '');
+    final companyController = TextEditingController(text: oldInfo.company ?? '');
+    final timeController = TextEditingController(text: oldInfo.firstMeetTime ?? '');
+    final placeController = TextEditingController(text: oldInfo.firstMeetPlace ?? '');
+    final eventsController = TextEditingController(text: oldInfo.events ?? '');
+
+    return showDialog<PersonInfo>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text("编辑人物信息"),
+        content: SingleChildScrollView(
+          child: Column(
+            children: [
+              TextField(controller: nameController, decoration: const InputDecoration(labelText: "姓名")),
+              TextField(controller: companyController, decoration: const InputDecoration(labelText: "单位")),
+              TextField(controller: timeController, decoration: const InputDecoration(labelText: "首次见面时间")),
+              TextField(controller: placeController, decoration: const InputDecoration(labelText: "首次见面地点")),
+              TextField(controller: eventsController, decoration: const InputDecoration(labelText: "相关事件")),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, null), child: const Text("取消")),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(
+                context,
+                PersonInfo(
+                  id: oldInfo.id,
+                  name: nameController.text,
+                  company: companyController.text,
+                  firstMeetTime: timeController.text,
+                  firstMeetPlace: placeController.text,
+                  events: eventsController.text,
+                ),
+              );
+            },
+            child: const Text("保存"),
           ),
         ],
       ),

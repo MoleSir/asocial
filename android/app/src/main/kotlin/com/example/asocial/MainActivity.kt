@@ -36,6 +36,11 @@ class MainActivity: FlutterActivity() {
                             val vector = voiceDb.getVector(id)
                             result.success(vector)
                         }
+                        "deleteVoice" -> {
+                            val id = call.argument<Int>("id")!!
+                            voiceDb.delete(id)
+                            result.success(null)
+                        }
                         "queryFace" -> {
                             val vector = (call.argument<List<Double>>("vector")!!).toDoubleArray()
                             val threshold = call.argument<Double>("threshold") ?: 0.8
@@ -46,6 +51,11 @@ class MainActivity: FlutterActivity() {
                             val id = call.argument<Int>("id")!!
                             val vector = faceDb.getVector(id)
                             result.success(vector)
+                        }
+                        "deleteFace" -> {
+                            val id = call.argument<Int>("id")!!
+                            faceDb.delete(id)
+                            result.success(null)
                         }
                         "insertVoice" -> {
                             val id = call.argument<Int>("id")!!

@@ -78,6 +78,17 @@ class SocialDatabase {
     }
   }
 
+  Future<void> deleteVoice(int id) async {
+    try {
+      final result = await _channel.invokeMethod('deleteVoice', {
+        'id': id,
+      });
+      return result;
+    } on PlatformException catch (e) {
+      throw Exception("deleteVoice failed: ${e.message}");
+    }
+  }
+
   /// 查询人脸数据库
   Future<int?> queryFace(List<double> faceVector,
       {double threshold = 0.8}) async {
@@ -98,6 +109,17 @@ class SocialDatabase {
       return result;
     } on PlatformException catch (e) {
       throw Exception("getFace failed: ${e.message}");
+    }
+  }
+
+  Future<void> deleteFace(int id) async {
+    try {
+      final result = await _channel.invokeMethod('deleteFace', {
+        'id': id,
+      });
+      return result;
+    } on PlatformException catch (e) {
+      throw Exception("deleteFace failed: ${e.message}");
     }
   }
 

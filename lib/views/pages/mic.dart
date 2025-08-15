@@ -82,7 +82,7 @@ class _MicPageState extends State<MicPage> {
 
     var id = await peoplesNotifier.queryVoice(voiceVector);
     if (id != null) {
-      final person = peoplesNotifier.getPersonInto(id);
+      final person = peoplesNotifier.getPersonInfo(id);
       assert(person != null);
       if (!mounted) return;
       await showDialog(

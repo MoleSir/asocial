@@ -34,17 +34,14 @@ class PeoplesNotifier extends ValueNotifier<List<Person>> {
     value = persons;
   }
 
-  /// 查询声纹数据库
   Future<int?> queryVoice(List<double> voiceVector, {double threshold = 0.8}) async {
     return await _db.queryVoice(voiceVector, threshold: threshold);
   }
 
-  /// 查询人脸数据库
   Future<int?> queryFace(List<double> faceVector, {double threshold = 1.0}) async {
     return await _db.queryFace(faceVector, threshold: threshold);
   }
   
-  /// 申请新 ID
   Future<int> getNewId() async {
     return await _db.getNewId();
   }
@@ -57,18 +54,32 @@ class PeoplesNotifier extends ValueNotifier<List<Person>> {
     if (voiceVector != null) {
       await _db.insertVoice(info.id, voiceVector);
     }
-
-    // 确认在数据库添加后，再加入 value
-    final person = Person(info: info, faceVector: faceVector, voiceVector: voiceVector);
-    value.add(person);
+    value = [...value, Person(info: info, faceVector: faceVector, voiceVector: voiceVector)];
   }
 
-  PersonInfo? getPersonInto(int id) {
-    for (Person person in value) {
-      if (person.info.id == id) {
-        return person.info;
-      }
-    }
-    return null;
+  Future<void> updatePerson(PersonInfo info) async {
+    await _db.insertPerson(info);
+    value = value.map((p) => p.info.id == info.id ? Person(info: info, faceVector: p.faceVector, voiceVector: p.voiceVector) : p).toList();
+  }
+
+  Future<void> deletePerson(int id) async {
+    await _db.deletePerson(id);
+    await _db.deleteFace(id);
+    await _db.deleteVoice(id);
+    value = value.where((p) => p.info.id != id).toList();
+  }
+
+  Future<void> updateFace(int id, List<double> faceVector) async {
+    await _db.insertFace(id, faceVector);
+    value = value.map((p) => p.info.id == id ? Person(info: p.info, faceVector: faceVector, voiceVector: p.voiceVector) : p).toList();
+  }
+
+  Future<void> updateVoice(int id, List<double> voiceVector) async {
+    await _db.insertVoice(id, voiceVector);
+    value = value.map((p) => p.info.id == id ? Person(info: p.info, faceVector: p.faceVector, voiceVector: voiceVector) : p).toList();
+  }
+
+  PersonInfo? getPersonInfo(int id) {
+    return value.firstWhere((p) => p.info.id == id, orElse: () => Person(info: PersonInfo(id: id), faceVector: null, voiceVector: null)).info;
   }
 }
