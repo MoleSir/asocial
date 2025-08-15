@@ -6,14 +6,25 @@ import 'package:asocial/views/pages/profile.dart';
 import 'package:asocial/views/pages/settings.dart';
 import 'package:asocial/views/widgets/navigationbar.dart';
 
-List<Widget> pages = [
-  CameraPage(),
-  MicPage(),
-  ProfilePage(),
-];
-
-class WdigetTree extends StatelessWidget {
+class WdigetTree extends StatefulWidget {
   const WdigetTree({super.key});
+
+  @override
+  State<WdigetTree> createState() => WdigetTreeState();
+}
+
+class WdigetTreeState extends State<WdigetTree> {
+  late List<Widget> _pages;
+
+  @override
+  void initState() {
+    super.initState();
+    _pages = [
+      CameraPage(),
+      MicPage(),
+      ProfilePage(),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +60,7 @@ class WdigetTree extends StatelessWidget {
         body: ValueListenableBuilder(
           valueListenable: selectedPageNotifier, 
           builder:(context, value, child) {
-            return pages.elementAt(value);
+            return _pages.elementAt(value);
           },
         ),
 

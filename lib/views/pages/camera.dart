@@ -179,7 +179,7 @@ class _CameraPageState extends State<CameraPage> {
                 events: events,
               );
               await peoplesNotifier.insertPerson(info, faceVector: face.embedding);
-              if (context.mounted) Navigator.pop(context);
+              if (mounted) Navigator.pop(context);
             },
             child: const Text('保存'),
           ),

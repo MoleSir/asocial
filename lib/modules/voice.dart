@@ -13,14 +13,20 @@ class VoiceRecognizer {
   }
 
   List<double> processPCMs(List<double> pcm) {
-    const int TARGET_LEN = 32000;
+    const int inputLength = 32000;
 
-    if (pcm.length != TARGET_LEN) {
-        throw Exception("bad lenght");
+    List<double> inputData;
+    if (pcm.length > inputLength) {
+      inputData = pcm.sublist(0, inputLength);
+    } else if (pcm.length < inputLength) {
+      inputData = List<double>.from(pcm);
+      inputData.addAll(List.filled(inputLength - pcm.length, 0.0));
+    } else {
+      inputData = pcm;
     }
-    var input = [pcm];
+
     var output = List.filled(512, 0.0).reshape([1, 512]);
-    _interpreter.run(input, output);
+    _interpreter.run([inputData], output);
     return output[0];
   } 
 }
