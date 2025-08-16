@@ -282,26 +282,18 @@ class _CameraViewState extends State<CameraView> {
           ? ImageFormatGroup.nv21
           : ImageFormatGroup.bgra8888,
     );
-    _controller?.initialize().then((_) {
-      if (!mounted) {
-        return;
-      }
-      _controller?.getMinZoomLevel().then((value) {
-        _currentZoomLevel = value;
-        _minAvailableZoom = value;
-      });
-      _controller?.getMaxZoomLevel().then((value) {
-        _maxAvailableZoom = value;
-      });
-      _currentExposureOffset = 0.0;
-      _controller?.getMinExposureOffset().then((value) {
-        _minAvailableExposureOffset = value;
-      });
-      _controller?.getMaxExposureOffset().then((value) {
-        _maxAvailableExposureOffset = value;
-      });
-      setState(() {});
-    });
+
+    await _controller!.initialize(); // 这里要 await
+    if (!mounted) return;
+    _currentZoomLevel = await _controller!.getMinZoomLevel();
+    _minAvailableZoom = _currentZoomLevel;
+    _maxAvailableZoom = await _controller!.getMaxZoomLevel();
+
+    _currentExposureOffset = 0.0;
+    _minAvailableExposureOffset = await _controller!.getMinExposureOffset();
+    _maxAvailableExposureOffset = await _controller!.getMaxExposureOffset();
+
+    setState(() {});
   }
 
   Future _takePictureAndProcess() async {
@@ -317,8 +309,9 @@ class _CameraViewState extends State<CameraView> {
   }
 
   Future _stopLiveFeed() async {
-    await _controller?.stopImageStream();
-    await _controller?.dispose();
+    try {
+      await _controller?.dispose();
+    } catch (_) {}
     _controller = null;
   }
 

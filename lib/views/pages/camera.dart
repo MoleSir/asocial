@@ -16,18 +16,7 @@ class CameraPage extends StatefulWidget {
 }
 
 class _CameraPageState extends State<CameraPage> {
-  late FaceRecognizer _faceRecognizer;
-
-  @override
-  void initState() {
-    super.initState();
-    _initRecognizer();
-  }
-
-  Future<void> _initRecognizer() async {
-    _faceRecognizer = FaceRecognizer();
-    await _faceRecognizer.init();
-  }
+  final FaceRecognizer _faceRecognizer = FaceRecognizer();
 
   @override
   Widget build(BuildContext context) {

@@ -34,6 +34,7 @@ class _WelcomePageState extends State<WelcomePage> {
     if (_currentPage < pages.length - 1) {
       _pageController.nextPage(duration: const Duration(milliseconds: 400), curve: Curves.ease);
     } else {
+      // 替换为 LoadingPage()
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (context) => const LoadingPage()),
       );

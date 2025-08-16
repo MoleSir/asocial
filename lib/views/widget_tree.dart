@@ -19,6 +19,7 @@ class WdigetTreeState extends State<WdigetTree> {
   @override
   void initState() {
     super.initState();
+    // 创建三个 Page 对象
     _pages = [
       CameraPage(),
       MicPage(),
@@ -38,6 +39,7 @@ class WdigetTreeState extends State<WdigetTree> {
               onPressed: () {
                 isDarkNotifier.value = !isDarkNotifier.value;
               }, 
+              // 监听 `isDarkNotifier` 确定图标
               icon: ValueListenableBuilder(
                 valueListenable: isDarkNotifier, 
                 builder: (context, bool value, child) => Icon(value ? Icons.light_mode : Icons.dark_mode),
@@ -45,6 +47,7 @@ class WdigetTreeState extends State<WdigetTree> {
             ),
             IconButton(
               onPressed: () {
+                // 进入 `Navigator`
                 Navigator.push(
                   context, 
                   MaterialPageRoute(builder: (context) {
@@ -57,6 +60,7 @@ class WdigetTreeState extends State<WdigetTree> {
           ],
         ),
 
+        // 监听 `selectedPageNotifier` 切换 page
         body: ValueListenableBuilder(
           valueListenable: selectedPageNotifier, 
           builder:(context, value, child) {

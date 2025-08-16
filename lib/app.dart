@@ -7,11 +7,13 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 监听 `isDarkNotifier` 变量
     return ValueListenableBuilder(
       valueListenable: isDarkNotifier, 
-      builder:(context, bool isDark, child) {
+      builder: (context, bool isDark, child) {
         return MaterialApp(
           debugShowCheckedModeBanner: false,
+          // 根据 `isDarkNotifier` 决定 `ThemeData` 的主题
           theme: ThemeData(
             colorScheme: ColorScheme.fromSeed(
               seedColor: Colors.teal,
@@ -19,6 +21,7 @@ class MyApp extends StatelessWidget {
             ),
             useMaterial3: true,
           ),
+          // 初始是 `WelcomePage`
           home: WelcomePage()
         );      
       },

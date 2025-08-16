@@ -9,6 +9,7 @@ import 'package:asocial/data/notifiers.dart';
 
 class MicPage extends StatefulWidget {
   const MicPage({super.key});
+  
   @override
   State<MicPage> createState() => _MicPageState();
 }
