@@ -1,5 +1,5 @@
 name: asocial
-description: "A new Flutter project."
+description: "Face Recognition Social Manager."
 publish_to: 'none'
 version: 0.1.0
 
@@ -10,7 +10,6 @@ dependencies:
   camera: ^0.11.2
   flutter:
     sdk: flutter
-  flutter_launcher_icons: ^0.14.4
   flutter_sound: ^9.28.0
   google_mlkit_commons: ^0.11.0
   google_mlkit_face_detection: ^0.13.1
@@ -23,6 +22,7 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
@@ -31,4 +31,6 @@ flutter:
     - assets/models/mobilefacenet.tflite
     - assets/models/deepspeaker.tflite
 
-
+flutter_icons:
+  android: true
+  image_path: assets/icon/app_icon.png
